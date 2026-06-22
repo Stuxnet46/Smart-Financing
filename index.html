@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Smart Financing</title>
+<style>
+  :root{
+    --green-dark:#00592e;
+    --green:#00b14f;
+    --green-light:#3dd97f;
+    --green-pale:#e6f8ee;
+    --bg:#f2f7f4;
+    --bg-grad-1:#f2f7f4;
+    --bg-grad-2:#e9f5ee;
+    --bg-grad-3:#ddf2e7;
+    --text-dark:#0d2b1c;
+    --text-mid:#5b7a6a;
+    --danger:#e6483f;
+    --radius:18px;
+    --surface:rgba(255,255,255,0.65);
+    --surface-solid:#ffffff;
+    --surface-border:rgba(255,255,255,0.6);
+    --input-bg:rgba(255,255,255,0.8);
+    --shadow-tint:rgba(0,89,46,0.18);
+    --nav-bg:rgba(255,255,255,0.85);
+    --modal-bg:linear-gradient(160deg,#ffffff 0%, #f3fbf6 100%);
+    /* Saku-style header & content card */
+    --saku-header-grad:linear-gradient(165deg, #19c267 0%, #00a84a 35%, #00592e 100%);
+    --content-card-bg:rgba(255,255,255,0.88);
+    --content-card-border:rgba(0,89,46,0.06);
+    --content-page-bg:#f4f6f5;
+  }
+  body[data-theme="dark"]{
+    --green-dark:#3dd97f;
+    --green:#00d563;
+    --green-light:#5fffa3;
+    --green-pale:rgba(0,213,99,0.14);
+    --bg:#15171a;
+    --bg-grad-1:#15171a;
+    --bg-grad-2:#1b1e22;
+    --bg-grad-3:#101214;
+    --text-dark:#eef2ef;
+    --text-mid:#8d978f;
+    --danger:#ff6b62;
+    --surface:rgba(35,38,42,0.75);
+    --surface-solid:#202327;
+    --surface-border:rgba(255,255,255,0.08);
+    --input-bg:rgba(255,255,255,0.06);
+    --shadow-tint:rgba(0,0,0,0.45);
+    --nav-bg:rgba(24,26,29,0.9);
+    --modal-bg:linear-gradient(160deg,#202327 0%, #1a1d20 100%);
+    --saku-header-grad:linear-gradient(165deg, #1b3a2a 0%, #0f241a 45%, #081410 100%);
+    --content-card-bg:rgba(32,35,39,0.88);
+    --content-card-border:rgba(255,255,255,0.06);
+    --content-page-bg:#101214;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{
+    width:100%; height:100%; overflow:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--saku-header-grad);
+    color:var(--text-dark);
+    transition:background .25s ease, color .25s ease;
+    position:fixed;
+    top:0; left:0; right:0; bottom:0;
+    overscroll-behavior:none;
+  }
+  #app{
+    position:absolute;
+    top:0; left:0; right:0; bottom:0;
+    width:100%; height:100vh;
+    max-width:480px;
+    margin:0 auto;
+    background:linear-gradient(160deg,var(--bg-grad-1) 0%, var(--bg-grad-2) 60%, var(--bg-grad-3) 100%);
+    display:flex; flex-direction:column;
+    overflow:hidden;
+    transition:background .25s ease;
+  }
+
+  /* ---------- decorative blobs ---------- */
+  .blob{
+    position:absolute; border-radius:50%;
+    filter:blur(40px); opacity:0.35; z-index:0; pointer-events:none;
+  }
+  .blob1{width:220px;height:220px; background:var(--green-light); top:-80px; right:-60px;}
+  .blob2{width:180px;height:180px; background:var(--green); bottom:60px; left:-70px; opacity:0.2;}
+
+  /* ---------- PIN SCREEN (gaya Saku - split header hijau + card putih) ---------- */
+  .screen{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column;
+    z-index:1;
+    transition:transform .35s ease, opacity .35s ease;
+  }
+  .hidden-screen{ opacity:0; transform:translateY(12px); pointer-events:none; }
+
+  #pinScreen{
+    overflow:hidden;
+    display:flex; flex-direction:column;
+    padding:0;
+  }
+
+  .pin-hero{
+    flex:none; height:42%;
+    background:var(--saku-header-grad);
+    display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+    padding-bottom:36px; position:relative; overflow:hidden;
+  }
+  .ph-arc{
+    position:absolute; bottom:-2px; left:0; right:0; height:28px;
+    background:var(--content-page-bg); border-radius:28px 28px 0 0;
+  }
+  .ph-circle1{ position:absolute; top:-60px; right:-60px; width:220px; height:220px; border-radius:50%; background:rgba(255,255,255,.06); }
+  .ph-circle2{ position:absolute; bottom:40px; left:-80px; width:200px; height:200px; border-radius:50%; background:rgba(0,0,0,.07); }
+
+  .pin-icon{
+    width:72px; height:72px; border-radius:20px;
+    background:rgba(255,255,255,.14); border:1.5px solid rgba(255,255,255,.28);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 8px 24px rgba(0,0,0,.18);
+    margin-bottom:14px; position:relative; z-index:1;
+  }
+  .pin-name{ font-size:30px; font-weight:800; color:#fff; letter-spacing:-1px; position:relative; z-index:1; text-align:center; }
+  .pin-tag{
+    font-size:11px; color:rgba(255,255,255,.6); letter-spacing:1.5px; text-transform:uppercase;
+    margin-top:4px; position:relative; z-index:1; text-align:center; max-width:280px; line-height:1.6;
+  }
+
+  .pin-pad{
+    flex:1; background:var(--content-page-bg); display:flex; flex-direction:column;
+    align-items:center; padding:20px 28px 14px; min-height:0;
+  }
+  .pin-step{ font-size:14px; font-weight:700; color:var(--text-dark); margin-bottom:12px; }
+  .pin-dots{ display:flex; gap:11px; margin-bottom:14px; }
+  .pin-dot{
+    width:12px; height:12px; border-radius:50%;
+    border:2px solid var(--content-card-border); background:transparent; transition:all .2s;
+  }
+  .pin-dot.filled{ background:var(--green); border-color:var(--green); box-shadow:0 0 8px rgba(0,169,79,.4); transform:scale(1.18); }
+  .pin-dot.error{ background:var(--danger); border-color:var(--danger); animation:pinShake .4s; }
+
+  @keyframes pinShake{ 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+  .shake-anim{ animation:pinShake 0.4s ease; }
+
+  .pin-keypad{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; width:100%; max-width:280px; }
+  .pin-key{
+    height:48px; border-radius:13px; border:1.5px solid var(--content-card-border);
+    background:var(--surface-solid); color:var(--text-dark);
+    font-size:18px; font-weight:700;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    line-height:1; box-shadow:0 2px 8px -4px rgba(0,0,0,0.08); transition:all .1s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .pin-key .key-sub{ font-size:6.5px; font-weight:700; color:var(--text-mid); letter-spacing:1.2px; margin-top:2px; text-transform:uppercase; }
+  .pin-key:active{ background:var(--green); color:#fff; border-color:var(--green); transform:scale(.93); box-shadow:0 4px 14px rgba(0,169,79,.35); }
+  .pin-key.ghost{ background:transparent; border-color:transparent; box-shadow:none; pointer-events:none; }
+  .pin-key svg path{ stroke:currentColor; }
+
+  .pin-error-msg{
+    margin-top:-6px; margin-bottom:6px; min-height:13px;
+    font-size:10px; color:var(--danger); text-align:center;
+  }
+
+  .pin-credit{ margin-top:10px; font-size:10px; color:var(--text-mid); text-align:center; line-height:1.6; letter-spacing:.2px; }
+
+  .pin-pad.flash-error{
+    background:rgba(230,72,63,0.08) !important;
+    transition:background .12s ease;
+  }
+
+  .pin-key:disabled, .pin-keypad.locked .pin-key{
+    opacity:0.4; pointer-events:none;
+  }
+
+  /* ---------- HEADER (Saku-style hijau gradient) ---------- */
+  .app-header{
+    padding:18px 20px 36px;
+    display:flex; align-items:center; justify-content:space-between;
+    z-index:1; position:relative;
+    background:var(--saku-header-grad);
+    flex-shrink:0;
+    overflow:hidden;
+  }
+  .app-header::before{
+    content:"";
+    position:absolute; top:-50px; right:-50px;
+    width:160px; height:160px; border-radius:50%;
+    background:rgba(255,255,255,0.07);
+    pointer-events:none;
+  }
+  .app-header h1{ font-size:18px; font-weight:700; color:#ffffff; position:relative; z-index:1;}
+  .header-badge{
+    width:38px;height:38px;border-radius:12px;
+    background:rgba(255,255,255,0.16);
+    border:1px solid rgba(255,255,255,0.22);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 14px -4px rgba(0,0,0,0.2);
+    position:relative; z-index:1;
+  }
+
+  /* ---------- MAIN CONTENT AREA (card putih besar rounded-top) ---------- */
+  .content{
+    flex:1; overflow-y:auto; padding:22px 18px 90px;
+    z-index:1; position:relative;
+    -webkit-overflow-scrolling:touch;
+    background:var(--content-page-bg);
+    border-radius:26px 26px 0 0;
+    margin-top:-18px;
+  }
+  .content::-webkit-scrollbar{ display:none; }
+
+  .glass-card{
+    background:var(--content-card-bg);
+    backdrop-filter:blur(10px);
+    border:1px solid var(--content-card-border);
+    border-radius:var(--radius);
+    box-shadow:0 8px 24px -10px var(--shadow-tint);
+    padding:18px;
+  }
+
+  .field-label{ font-size:12.5px; color:var(--text-mid); font-weight:600; margin-bottom:8px; display:block;}
+  .input-wrap{
+    display:flex; align-items:center;
+    background:var(--input-bg);
+    border:1.5px solid var(--surface-border);
+    border-radius:14px;
+    padding:4px 14px;
+    transition:border-color .15s;
+  }
+  .input-wrap:focus-within{ border-color:var(--green); }
+  .input-wrap .prefix{ font-weight:700; color:var(--green-dark); margin-right:6px; font-size:16px;}
+  .input-wrap input{
+    border:none; outline:none; background:transparent;
+    font-size:18px; font-weight:600; color:var(--text-dark);
+    width:100%; padding:12px 0;
+  }
+  .btn-primary{
+    width:100%; margin-top:16px;
+    background:linear-gradient(135deg,var(--green-light),var(--green) 60%,var(--green-dark));
+    color:#fff; font-weight:700; font-size:15px;
+    border:none; border-radius:14px; padding:15px;
+    box-shadow:0 10px 20px -8px rgba(0,89,46,0.5);
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    -webkit-tap-highlight-color:transparent;
+    transition:transform .08s;
+  }
+  .btn-primary:active{ transform:scale(0.97); }
+
+  .section-title{
+    font-size:14px; font-weight:700; color:var(--green-dark);
+    margin:22px 4px 10px; display:flex; align-items:center; gap:6px;
+  }
+
+  /* Tenor summary rows */
+  .tenor-list{ display:flex; flex-direction:column; gap:10px; }
+  .tenor-row{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--content-card-bg);
+    backdrop-filter:blur(10px);
+    border:1px solid var(--content-card-border);
+    border-radius:14px;
+    padding:13px 16px;
+    box-shadow:0 4px 14px -8px var(--shadow-tint);
+    -webkit-tap-highlight-color:transparent;
+    transition:transform .08s, background .15s;
+  }
+  .tenor-row:active{ transform:scale(0.98); background:var(--green-pale); }
+  .tenor-left{ display:flex; align-items:center; gap:12px; }
+  .tenor-num{
+    width:34px;height:34px;border-radius:10px;
+    background:var(--green-pale); color:var(--green-dark);
+    font-weight:700; font-size:13px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .tenor-info .tenor-bulan{ font-size:13.5px; font-weight:600; color:var(--text-dark);}
+  .tenor-info .tenor-sub{ font-size:11px; color:var(--text-mid); }
+  .tenor-right{ display:flex; align-items:center; gap:6px; }
+  .tenor-amount{ font-size:14.5px; font-weight:700; color:var(--green-dark); }
+  .chevron{ color:var(--text-mid); }
+
+  .empty-state{
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:60px 20px; text-align:center; color:var(--text-mid);
+  }
+  .empty-state .icon-wrap{ margin-bottom:14px; opacity:0.6;}
+  .empty-state .title{ font-weight:700; color:var(--text-dark); margin-bottom:4px; font-size:15px;}
+  .empty-state .sub{ font-size:12.5px; }
+
+  /* Riwayat list */
+  .riwayat-item{
+    background:var(--content-card-bg);
+    backdrop-filter:blur(10px);
+    border:1px solid var(--content-card-border);
+    border-radius:16px;
+    padding:14px 16px;
+    margin-bottom:10px;
+    box-shadow:0 4px 14px -8px var(--shadow-tint);
+    display:flex; align-items:center; justify-content:space-between;
+    -webkit-tap-highlight-color:transparent;
+    transition:transform .08s;
+  }
+  .riwayat-item:active{ transform:scale(0.98); }
+  .riwayat-main{ flex:1; }
+  .riwayat-harga{ font-size:15.5px; font-weight:700; color:var(--green-dark); }
+  .riwayat-meta{ font-size:11.5px; color:var(--text-mid); margin-top:2px;}
+  .riwayat-del{
+    width:34px;height:34px;border-radius:10px;
+    background:rgba(230,72,63,0.08);
+    display:flex;align-items:center;justify-content:center;
+    margin-left:10px; flex-shrink:0;
+  }
+  .clear-all-btn{
+    width:100%; margin-top:6px; margin-bottom:16px;
+    background:rgba(230,72,63,0.08);
+    color:var(--danger); font-weight:700; font-size:13.5px;
+    border:none; border-radius:12px; padding:12px;
+    display:flex; align-items:center; justify-content:center; gap:6px;
+  }
+
+  /* ---------- SETTINGS (Pengaturan) ---------- */
+  .settings-group{
+    background:var(--content-card-bg);
+    backdrop-filter:blur(10px);
+    border:1px solid var(--content-card-border);
+    border-radius:16px;
+    overflow:hidden;
+    margin-bottom:18px;
+    box-shadow:0 6px 18px -10px var(--shadow-tint);
+  }
+  .settings-row{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px;
+    border-bottom:1px solid var(--surface-border);
+    -webkit-tap-highlight-color:transparent;
+  }
+  .settings-row:last-child{ border-bottom:none; }
+  .settings-row-left{ display:flex; align-items:center; gap:12px; }
+  .settings-icon{
+    width:36px;height:36px;border-radius:11px;
+    background:var(--green-pale);
+    display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;
+  }
+  .settings-icon.danger-icon{ background:rgba(230,72,63,0.1); }
+  .settings-label{ font-size:14px; font-weight:600; color:var(--text-dark); }
+  .settings-desc{ font-size:11.5px; color:var(--text-mid); margin-top:1px; }
+  .settings-row.clickable{ cursor:pointer; transition:background .12s; }
+  .settings-row.clickable:active{ background:var(--green-pale); }
+  .settings-row.danger-row .settings-label{ color:var(--danger); }
+
+  /* Toggle switch */
+  .toggle-switch{
+    width:48px; height:28px; border-radius:16px;
+    background:rgba(0,0,0,0.12);
+    position:relative; flex-shrink:0;
+    transition:background .2s;
+  }
+  .toggle-switch.on{ background:var(--green); }
+  .toggle-knob{
+    position:absolute; top:3px; left:3px;
+    width:22px;height:22px;border-radius:50%;
+    background:#fff;
+    box-shadow:0 2px 6px rgba(0,0,0,0.25);
+    transition:transform .2s ease;
+  }
+  .toggle-switch.on .toggle-knob{ transform:translateX(20px); }
+
+  .trademark{
+    text-align:center; padding:18px 10px 6px;
+    font-size:11px; color:var(--text-mid);
+    line-height:1.5;
+  }
+
+  .file-input-hidden{ display:none; }
+
+  /* ---------- BOTTOM NAV ---------- */
+  .bottom-nav{
+    position:absolute; left:0; right:0; bottom:0;
+    z-index:2;
+    background:var(--nav-bg);
+    backdrop-filter:blur(16px);
+    border-top:1px solid var(--surface-border);
+    display:flex;
+    padding:10px 8px calc(10px + env(safe-area-inset-bottom));
+  }
+  .nav-item{
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:4px;
+    padding:6px 0; color:var(--text-mid);
+    -webkit-tap-highlight-color:transparent;
+  }
+  .nav-item.active{ color:var(--green-dark); }
+  .nav-item span{ font-size:11px; font-weight:600; }
+
+  /* ---------- MODAL ---------- */
+  .modal-overlay{
+    position:absolute; inset:0; z-index:10;
+    background:rgba(13,43,28,0.45);
+    display:flex; align-items:flex-end; justify-content:center;
+    opacity:0; pointer-events:none;
+    transition:opacity .25s ease;
+  }
+  .modal-overlay.show{ opacity:1; pointer-events:auto; }
+  .modal-sheet{
+    width:100%; max-width:480px;
+    background:var(--modal-bg);
+    border-radius:24px 24px 0 0;
+    padding:18px 20px calc(20px + env(safe-area-inset-bottom));
+    max-height:80%; overflow-y:auto;
+    transform:translateY(100%);
+    transition:transform .3s cubic-bezier(.25,.8,.3,1);
+    box-shadow:0 -10px 30px -10px var(--shadow-tint);
+  }
+  .modal-overlay.show .modal-sheet{ transform:translateY(0); }
+  .modal-handle{
+    width:40px;height:5px;border-radius:3px;
+    background:rgba(0,89,46,0.15);
+    margin:0 auto 14px;
+  }
+  .modal-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;}
+  .modal-title{ font-size:17px; font-weight:700; color:var(--green-dark); }
+  .modal-close{
+    width:30px;height:30px;border-radius:50%;
+    background:var(--green-pale);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .modal-sub{ font-size:12.5px; color:var(--text-mid); margin-bottom:14px;}
+
+  .detail-table{ width:100%; border-collapse:collapse; }
+  .detail-table th{
+    font-size:11px; color:var(--text-mid); text-align:left;
+    padding:8px 6px; border-bottom:1.5px solid var(--surface-border);
+    font-weight:700;
+  }
+  .detail-table td{
+    font-size:13px; padding:10px 6px;
+    border-bottom:1px solid var(--surface-border);
+    color:var(--text-dark);
+  }
+  .detail-table td.num{ text-align:right; font-weight:600; }
+  .detail-table tr:last-child td{ font-weight:700; color:var(--green-dark); }
+
+  /* ---- Modal Ubah PIN ---- */
+  .changepin-dots{
+    display:flex; justify-content:center; gap:12px;
+    margin:18px 0 8px;
+  }
+  .pin-dot-mini{
+    width:13px;height:13px;border-radius:50%;
+    border:1.6px solid var(--green);
+    background:transparent;
+    transition:background .15s, transform .15s;
+  }
+  .pin-dot-mini.filled{
+    background:var(--green); transform:scale(1.1);
+  }
+  .pin-dot-mini.error{
+    border-color:var(--danger); background:var(--danger);
+  }
+  .changepin-error{
+    color:var(--danger); font-size:12px; text-align:center;
+    height:16px; margin-bottom:10px;
+  }
+  .changepin-keypad{
+    max-width:280px; margin:0 auto;
+  }
+  .changepin-keypad .pin-key{
+    background:var(--green-pale);
+    border:1px solid rgba(0,89,46,0.1);
+    color:var(--text-dark);
+    box-shadow:none;
+    font-size:19px;
+  }
+  .changepin-keypad .pin-key .key-sub{ color:var(--text-mid); }
+  .changepin-keypad .pin-key:active{
+    background:var(--green);
+    color:#fff;
+  }
+  .changepin-keypad .pin-key:active .key-sub{ color:rgba(255,255,255,0.85); }
+  #changePinDots.shake-anim{ animation:pinShake 0.5s ease; }
+
+  /* Custom confirm dialog */
+  .confirm-overlay{
+    position:absolute; inset:0; z-index:20;
+    background:rgba(13,43,28,0.45);
+    display:flex; align-items:center; justify-content:center;
+    opacity:0; pointer-events:none;
+    transition:opacity .2s ease;
+    padding:30px;
+  }
+  .confirm-overlay.show{ opacity:1; pointer-events:auto; }
+  .confirm-box{
+    background:var(--surface-solid); border-radius:18px; padding:22px;
+    width:100%; max-width:300px; text-align:center;
+    transform:scale(0.9); transition:transform .2s ease;
+  }
+  .confirm-overlay.show .confirm-box{ transform:scale(1); }
+  .confirm-box .title{ font-weight:700; font-size:15.5px; margin-bottom:6px; color:var(--text-dark);}
+  .confirm-box .sub{ font-size:12.5px; color:var(--text-mid); margin-bottom:18px; line-height:1.4;}
+  .confirm-actions{ display:flex; gap:10px; }
+  .confirm-btn{
+    flex:1; border:none; border-radius:12px; padding:12px; font-weight:700; font-size:13.5px;
+  }
+  .confirm-btn.cancel{ background:var(--green-pale); color:var(--green-dark); }
+  .confirm-btn.danger{ background:var(--danger); color:#fff; }
+
+  .toast{
+    position:absolute; bottom:90px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--green-dark); color:#fff; font-size:13px; font-weight:600;
+    padding:11px 20px; border-radius:30px;
+    box-shadow:0 8px 20px -6px rgba(0,89,46,0.5);
+    opacity:0; transition:opacity .25s, transform .25s;
+    pointer-events:none; z-index:30; white-space:nowrap;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="blob blob1"></div>
+  <div class="blob blob2"></div>
+
+  <!-- ===================== PIN SCREEN ===================== -->
+  <div id="pinScreen" class="screen">
+    <div class="pin-hero">
+      <div class="ph-circle1"></div>
+      <div class="ph-circle2"></div>
+      <div class="pin-icon">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
+          <rect x="5" y="11" width="14" height="9.5" rx="2.5" stroke="white" stroke-width="1.8" fill="rgba(255,255,255,0.1)"/>
+          <path d="M8 11V7.5C8 5.6 9.6 4 11.5 4H12.5C14.4 4 16 5.6 16 7.5V11" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="12" cy="15.3" r="1.4" fill="white"/>
+          <path d="M12 16.7V18" stroke="white" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="pin-name">Smart Financing</div>
+      <div class="pin-tag">Simulasi Angsuran &amp; Jangka Waktu Kredit</div>
+      <div class="ph-arc"></div>
+    </div>
+    <div class="pin-pad" id="pinSheet">
+      <div class="pin-step" id="pinTitleText">Masukkan PIN</div>
+      <div class="pin-dots" id="pinDots">
+        <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+      </div>
+      <div class="pin-error-msg" id="pinErrorMsg"></div>
+      <div class="pin-keypad" id="pinKeypad"></div>
+      <p class="pin-credit">&copy; Gentara Anugrah<br>All Rights Reserved 2026</p>
+    </div>
+  </div>
+
+  <!-- ===================== MAIN APP ===================== -->
+  <div id="mainScreen" class="screen hidden-screen" style="display:flex; flex-direction:column;">
+    <div class="app-header">
+      <h1>Smart Financing</h1>
+      <div class="header-badge">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="6" width="18" height="13" rx="2.5" stroke="white" stroke-width="1.8"/>
+          <path d="M3 10H21" stroke="white" stroke-width="1.8"/>
+          <path d="M7 14H9" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ---- TAB: KALKULATOR ---- -->
+      <div id="tabKalkulator">
+        <div class="glass-card">
+          <label class="field-label">Harga Barang</label>
+          <div class="input-wrap">
+            <span class="prefix">Rp</span>
+            <input type="text" inputmode="numeric" id="hargaInput" placeholder="1.000.000">
+          </div>
+          <button class="btn-primary" id="btnHitung">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M9 7H15M9 12H15M9 17H12" stroke="white" stroke-width="2" stroke-linecap="round"/><rect x="4" y="3" width="16" height="18" rx="2.5" stroke="white" stroke-width="2"/></svg>
+            Hitung Simulasi
+          </button>
+        </div>
+
+        <div id="hasilSection" style="display:none;">
+          <div class="section-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 2L4 6V12C4 16.5 7.5 20.5 12 22C16.5 20.5 20 16.5 20 12V6L12 2Z" stroke="#00592e" stroke-width="2"/></svg>
+            Simulasi Tenor 1–12 Bulan
+          </div>
+          <div class="tenor-list" id="tenorList"></div>
+        </div>
+      </div>
+
+      <!-- ---- TAB: RIWAYAT ---- -->
+      <div id="tabRiwayat" style="display:none;">
+        <div class="section-title" style="margin-top:6px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 8V12L15 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/></svg>
+          Riwayat Simulasi
+        </div>
+        <div id="riwayatContent"></div>
+      </div>
+
+      <!-- ---- TAB: PENGATURAN ---- -->
+      <div id="tabPengaturan" style="display:none;">
+        <div class="section-title" style="margin-top:6px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/><path d="M19.4 13.5C19.5 12.8 19.5 12.5 19.5 12C19.5 11.5 19.5 11.2 19.4 10.5L21.4 9C21.6 8.8 21.6 8.5 21.5 8.3L19.5 4.7C19.4 4.5 19.1 4.4 18.9 4.5L16.6 5.4C16.1 5 15.5 4.7 14.9 4.4L14.6 2C14.5 1.7 14.3 1.5 14 1.5H10C9.7 1.5 9.5 1.7 9.4 2L9.1 4.4C8.5 4.7 7.9 5 7.4 5.4L5.1 4.5C4.9 4.4 4.6 4.5 4.5 4.7L2.5 8.3C2.4 8.5 2.4 8.8 2.6 9L4.6 10.5C4.5 11.2 4.5 11.5 4.5 12C4.5 12.5 4.5 12.8 4.6 13.5L2.6 15C2.4 15.2 2.4 15.5 2.5 15.7L4.5 19.3C4.6 19.5 4.9 19.6 5.1 19.5L7.4 18.6C7.9 19 8.5 19.3 9.1 19.6L9.4 22C9.5 22.3 9.7 22.5 10 22.5H14C14.3 22.5 14.5 22.3 14.6 22L14.9 19.6C15.5 19.3 16.1 19 16.6 18.6L18.9 19.5C19.1 19.6 19.4 19.5 19.5 19.3L21.5 15.7C21.6 15.5 21.6 15.2 21.4 15L19.4 13.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          Pengaturan
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-row clickable" id="btnUbahPin">
+            <div class="settings-row-left">
+              <div class="settings-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="#00b14f" stroke-width="1.6"/><path d="M8 11V7.5C8 5.6 9.6 4 11.5 4H12.5C14.4 4 16 5.6 16 7.5V11" stroke="#00b14f" stroke-width="1.6"/><circle cx="12" cy="15.2" r="1.3" fill="#00b14f"/></svg>
+              </div>
+              <div>
+                <div class="settings-label">Ubah PIN</div>
+                <div class="settings-desc">Ganti PIN keamanan 6 digit</div>
+              </div>
+            </div>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 6L15 12L9 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-row">
+            <div class="settings-row-left">
+              <div class="settings-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M21 12.5C19.5 13.5 17.7 14 16 13.5C13.5 12.8 11.7 10.5 12 7.8C12.2 6 13 4.5 14.2 3.3C9.8 3.8 6.3 7.5 6 12C5.7 17 9.5 21.2 14.5 21.5C18.5 21.7 22 19 23 15.3C22.4 15.9 21.7 16.3 21 12.5Z" stroke="#00b14f" stroke-width="1.6" stroke-linejoin="round" fill="rgba(0,177,79,0.12)"/></svg>
+              </div>
+              <div>
+                <div class="settings-label">Mode Gelap</div>
+                <div class="settings-desc">Tampilan gelap untuk mata lebih nyaman</div>
+              </div>
+            </div>
+            <div class="toggle-switch" id="toggleDarkMode"><div class="toggle-knob"></div></div>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-row clickable" id="btnExportJson">
+            <div class="settings-row-left">
+              <div class="settings-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 3V15M12 15L8 11M12 15L16 11" stroke="#00b14f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16V18C4 19.1 4.9 20 6 20H18C19.1 20 20 19.1 20 18V16" stroke="#00b14f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div>
+                <div class="settings-label">Export Riwayat</div>
+                <div class="settings-desc">Unduh riwayat sebagai file JSON</div>
+              </div>
+            </div>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 6L15 12L9 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="settings-row clickable" id="btnImportJson">
+            <div class="settings-row-left">
+              <div class="settings-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 15V3M12 3L8 7M12 3L16 7" stroke="#00b14f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16V18C4 19.1 4.9 20 6 20H18C19.1 20 20 19.1 20 18V16" stroke="#00b14f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div>
+                <div class="settings-label">Import Riwayat</div>
+                <div class="settings-desc">Gabungkan riwayat dari file JSON</div>
+              </div>
+            </div>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 6L15 12L9 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <input type="file" id="importFileInput" class="file-input-hidden" accept="application/json,.json">
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-row clickable danger-row" id="btnHapusSemuaData">
+            <div class="settings-row-left">
+              <div class="settings-icon danger-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 7H20M9 7V4H15V7M6 7L7 20H17L18 7" stroke="#e6483f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div>
+                <div class="settings-label">Hapus Semua Data</div>
+                <div class="settings-desc">Riwayat, tema, dan semua data direset</div>
+              </div>
+            </div>
+          </div>
+          <div class="settings-row clickable danger-row" id="btnKeluarSistem">
+            <div class="settings-row-left">
+              <div class="settings-icon danger-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 21H6C4.9 21 4 20.1 4 19V5C4 3.9 4.9 3 6 3H9" stroke="#e6483f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 17L21 12L16 7" stroke="#e6483f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12H9" stroke="#e6483f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div>
+                <div class="settings-label">Keluar dari Sistem</div>
+                <div class="settings-desc">Kembali ke layar PIN</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="trademark">
+          &copy; Gentara Anugrah. All Rights Reserved. 2026
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ---- BOTTOM NAV ---- -->
+    <div class="bottom-nav">
+      <div class="nav-item active" id="navKalkulator">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M9 7H15M9 12H15M9 17H12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span>Kalkulator</span>
+      </div>
+      <div class="nav-item" id="navRiwayat">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 8V12L15 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/></svg>
+        <span>Riwayat</span>
+      </div>
+      <div class="nav-item" id="navPengaturan">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5C19.5 12.8 19.5 12.5 19.5 12C19.5 11.5 19.5 11.2 19.4 10.5L21.4 9C21.6 8.8 21.6 8.5 21.5 8.3L19.5 4.7C19.4 4.5 19.1 4.4 18.9 4.5L16.6 5.4C16.1 5 15.5 4.7 14.9 4.4L14.6 2C14.5 1.7 14.3 1.5 14 1.5H10C9.7 1.5 9.5 1.7 9.4 2L9.1 4.4C8.5 4.7 7.9 5 7.4 5.4L5.1 4.5C4.9 4.4 4.6 4.5 4.5 4.7L2.5 8.3C2.4 8.5 2.4 8.8 2.6 9L4.6 10.5C4.5 11.2 4.5 11.5 4.5 12C4.5 12.5 4.5 12.8 4.6 13.5L2.6 15C2.4 15.2 2.4 15.5 2.5 15.7L4.5 19.3C4.6 19.5 4.9 19.6 5.1 19.5L7.4 18.6C7.9 19 8.5 19.3 9.1 19.6L9.4 22C9.5 22.3 9.7 22.5 10 22.5H14C14.3 22.5 14.5 22.3 14.6 22L14.9 19.6C15.5 19.3 16.1 19 16.6 18.6L18.9 19.5C19.1 19.6 19.4 19.5 19.5 19.3L21.5 15.7C21.6 15.5 21.6 15.2 21.4 15L19.4 13.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <span>Atur</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL DETAIL ===================== -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <div class="modal-title" id="modalTitle">Detail Tenor</div>
+        <div class="modal-close" id="modalCloseBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M6 6L18 18M6 18L18 6" stroke="#00592e" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+      <div class="modal-sub" id="modalSub"></div>
+      <table class="detail-table">
+        <thead>
+          <tr><th>Bulan</th><th style="text-align:right;">Angsuran</th><th style="text-align:right;">Sisa Pokok</th></tr>
+        </thead>
+        <tbody id="detailTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===================== CONFIRM DIALOG ===================== -->
+  <div class="confirm-overlay" id="confirmOverlay">
+    <div class="confirm-box">
+      <div class="title" id="confirmTitle">Hapus item ini?</div>
+      <div class="sub" id="confirmSub">Riwayat simulasi ini akan dihapus permanen.</div>
+      <div class="confirm-actions">
+        <button class="confirm-btn cancel" id="confirmCancelBtn">Batal</button>
+        <button class="confirm-btn danger" id="confirmOkBtn">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL UBAH PIN ===================== -->
+  <div class="modal-overlay" id="changePinOverlay">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <div class="modal-title" id="changePinTitle">Masukkan PIN Lama</div>
+        <div class="modal-close" id="changePinCloseBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M6 6L18 18M6 18L18 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+      <div class="modal-sub" id="changePinSub">Verifikasi identitas Anda untuk melanjutkan</div>
+
+      <div class="changepin-dots" id="changePinDots">
+        <div class="pin-dot-mini"></div><div class="pin-dot-mini"></div><div class="pin-dot-mini"></div><div class="pin-dot-mini"></div><div class="pin-dot-mini"></div><div class="pin-dot-mini"></div>
+      </div>
+      <div class="changepin-error" id="changePinError"></div>
+      <div class="pin-keypad changepin-keypad" id="changePinKeypad"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Tersimpan ke riwayat</div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================
+     FIX VIEWPORT HEIGHT (mobile browser / content:// viewer quirk)
+  ========================================================= */
+  var appEl = document.getElementById("app");
+  function setAppHeight(){
+    var h = window.innerHeight || document.documentElement.clientHeight;
+    if(h && appEl){
+      appEl.style.height = h + "px";
+    }
+  }
+  setAppHeight();
+  window.addEventListener("resize", setAppHeight);
+  window.addEventListener("orientationchange", function(){
+    setTimeout(setAppHeight, 200);
+  });
+  setTimeout(setAppHeight, 50);
+  setTimeout(setAppHeight, 300);
+
+  /* =========================================================
+     KONFIGURASI
+  ========================================================= */
+  var PIN_CODE = "123456"; // <-- GANTI PIN 6 DIGIT DEFAULT DI SINI
+  var STORAGE_KEY = "kalkulator_cicilan_riwayat_v1";
+  var THEME_KEY = "kalkulator_cicilan_theme_v1";
+  var PIN_STORAGE_KEY = "kalkulator_cicilan_pin_v1";
+
+  /* =========================================================
+     UTIL
+  ========================================================= */
+  function formatRupiah(num){
+    var isNeg = num < 0;
+    num = Math.abs(num);
+    var rounded = Math.round(num * 100) / 100;
+    var parts = rounded.toFixed(2).split(".");
+    var intPart = parts[0];
+    var decPart = parts[1];
+    intPart = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    var result = "Rp" + (isNeg ? "-" : "") + intPart;
+    if (decPart !== "00") {
+      result += "," + decPart;
+    }
+    return result;
+  }
+
+  function parseHargaInput(str){
+    var digits = str.replace(/[^\d]/g, "");
+    return digits ? parseInt(digits, 10) : 0;
+  }
+
+  function formatInputDisplay(digits){
+    if(!digits) return "";
+    return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  }
+
+  function formatTanggal(ts){
+    var d = new Date(ts);
+    var bulanList = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+    var jam = ("0"+d.getHours()).slice(-2);
+    var menit = ("0"+d.getMinutes()).slice(-2);
+    return d.getDate()+" "+bulanList[d.getMonth()]+" "+d.getFullYear()+" \u00b7 "+jam+":"+menit;
+  }
+
+  /* =========================================================
+     PIN SCREEN
+  ========================================================= */
+  var pinEntered = "";
+  var pinDotsEl = document.getElementById("pinDots");
+  var pinErrorMsg = document.getElementById("pinErrorMsg");
+  var pinKeypad = document.getElementById("pinKeypad");
+  var pinPanelEl = document.getElementById("pinSheet");
+
+  var failedAttempts = 0;
+  var isLocked = false;
+  var lockInterval = null;
+  var LOCK_DURATION = 30; // detik
+
+  function getActivePin(){
+    try{
+      var stored = localStorage.getItem(PIN_STORAGE_KEY);
+      return stored || PIN_CODE;
+    }catch(e){
+      return PIN_CODE;
+    }
+  }
+
+  function setActivePin(newPin){
+    try{ localStorage.setItem(PIN_STORAGE_KEY, newPin); }catch(e){}
+  }
+
+  function buildKeypad(container, onKeyPress){
+    container.innerHTML = "";
+    var keyLetters = {
+      "1":"", "2":"ABC", "3":"DEF",
+      "4":"GHI", "5":"JKL", "6":"MNO",
+      "7":"PQRS", "8":"TUV", "9":"WXYZ",
+      "0":""
+    };
+    var keys = ["1","2","3","4","5","6","7","8","9","ghost","0","del"];
+    keys.forEach(function(k){
+      var btn = document.createElement("div");
+      if(k === "ghost"){
+        btn.className = "pin-key ghost";
+      } else if(k === "del"){
+        btn.className = "pin-key";
+        btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 7L4 12L9 17H20V7H9Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13 10L17 14M17 10L13 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+        btn.addEventListener("click", function(){ onKeyPress("del"); });
+      } else {
+        btn.className = "pin-key";
+        var numSpan = document.createElement("span");
+        numSpan.textContent = k;
+        btn.appendChild(numSpan);
+        if(keyLetters[k]){
+          var subSpan = document.createElement("span");
+          subSpan.className = "key-sub";
+          subSpan.textContent = keyLetters[k];
+          btn.appendChild(subSpan);
+        }
+        btn.addEventListener("click", function(){ onKeyPress(k); });
+      }
+      container.appendChild(btn);
+    });
+  }
+
+  buildKeypad(pinKeypad, handlePinKey);
+
+  function renderPinDots(){
+    var dots = pinDotsEl.querySelectorAll(".pin-dot");
+    dots.forEach(function(dot, i){
+      dot.className = "pin-dot" + (i < pinEntered.length ? " filled" : "");
+    });
+  }
+
+  function handlePinKey(k){
+    if(isLocked) return;
+    if(k === "del"){
+      pinEntered = pinEntered.slice(0, -1);
+      pinErrorMsg.textContent = "";
+      renderPinDots();
+      return;
+    }
+    var activePin = getActivePin();
+    if(pinEntered.length >= activePin.length) return;
+    pinEntered += k;
+    renderPinDots();
+    if(pinEntered.length === activePin.length){
+      setTimeout(checkPin, 120);
+    }
+  }
+
+  function checkPin(){
+    var activePin = getActivePin();
+    if(pinEntered === activePin){
+      failedAttempts = 0;
+      goToMainScreen();
+    } else {
+      failedAttempts++;
+      playPinErrorAnimation();
+      if(failedAttempts >= 3){
+        startLockout();
+      } else {
+        pinErrorMsg.textContent = "PIN salah, coba lagi (" + failedAttempts + "/3)";
+        setTimeout(function(){
+          pinEntered = "";
+          renderPinDots();
+        }, 450);
+      }
+    }
+  }
+
+  function playPinErrorAnimation(){
+    var dots = pinDotsEl.querySelectorAll(".pin-dot");
+    dots.forEach(function(dot){ dot.classList.add("error"); });
+    if(pinPanelEl){
+      pinPanelEl.classList.add("flash-error");
+      pinDotsEl.classList.add("shake-anim");
+    }
+    setTimeout(function(){
+      dots.forEach(function(dot){ dot.classList.remove("error","filled"); });
+      if(pinPanelEl){
+        pinPanelEl.classList.remove("flash-error");
+        pinDotsEl.classList.remove("shake-anim");
+      }
+    }, 500);
+  }
+
+  function startLockout(){
+    isLocked = true;
+    pinEntered = "";
+    renderPinDots();
+    pinKeypad.classList.add("locked");
+    var remaining = LOCK_DURATION;
+    pinErrorMsg.textContent = "Terlalu banyak percobaan. Coba lagi dalam " + remaining + "s";
+    clearInterval(lockInterval);
+    lockInterval = setInterval(function(){
+      remaining--;
+      if(remaining <= 0){
+        clearInterval(lockInterval);
+        isLocked = false;
+        failedAttempts = 0;
+        pinErrorMsg.textContent = "";
+        pinKeypad.classList.remove("locked");
+      } else {
+        pinErrorMsg.textContent = "Terlalu banyak percobaan. Coba lagi dalam " + remaining + "s";
+      }
+    }, 1000);
+  }
+
+  function goToMainScreen(){
+    document.getElementById("pinScreen").classList.add("hidden-screen");
+    document.getElementById("mainScreen").classList.remove("hidden-screen");
+  }
+
+  function goToPinScreen(){
+    pinEntered = "";
+    renderPinDots();
+    pinErrorMsg.textContent = "";
+    document.getElementById("mainScreen").classList.add("hidden-screen");
+    document.getElementById("pinScreen").classList.remove("hidden-screen");
+  }
+
+  /* =========================================================
+     KALKULASI CICILAN
+  ========================================================= */
+  function hitungSimulasi(harga){
+    var hasil = [];
+    for(var tenor = 1; tenor <= 12; tenor++){
+      var angsuranPerBulan = harga / tenor;
+      var detailBulan = [];
+      var sisaPokok = harga;
+      for(var b = 1; b <= tenor; b++){
+        sisaPokok = harga - (angsuranPerBulan * b);
+        if(b === tenor) sisaPokok = 0; // pastikan lunas bersih di bulan terakhir
+        detailBulan.push({
+          bulan: b,
+          angsuran: angsuranPerBulan,
+          sisaPokok: sisaPokok
+        });
+      }
+      hasil.push({
+        tenor: tenor,
+        angsuranPerBulan: angsuranPerBulan,
+        detailBulan: detailBulan
+      });
+    }
+    return hasil;
+  }
+
+  /* =========================================================
+     STATE
+  ========================================================= */
+  var currentHarga = 0;
+  var currentSimulasi = null;
+
+  /* =========================================================
+     RENDER: TABEL RINGKASAN TENOR
+  ========================================================= */
+  var tenorListEl = document.getElementById("tenorList");
+  var hasilSection = document.getElementById("hasilSection");
+
+  function renderTenorList(simulasi){
+    tenorListEl.innerHTML = "";
+    simulasi.forEach(function(item){
+      var row = document.createElement("div");
+      row.className = "tenor-row";
+      row.innerHTML =
+        '<div class="tenor-left">' +
+          '<div class="tenor-num">' + item.tenor + 'x</div>' +
+          '<div class="tenor-info">' +
+            '<div class="tenor-bulan">' + item.tenor + ' Bulan</div>' +
+            '<div class="tenor-sub">Tenor cicilan</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="tenor-right">' +
+          '<span class="tenor-amount">' + formatRupiah(item.angsuranPerBulan) + '/bln</span>' +
+          '<svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 6L15 12L9 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+        '</div>';
+      row.addEventListener("click", function(){
+        openDetailModal(item, currentHarga);
+      });
+      tenorListEl.appendChild(row);
+    });
+  }
+
+  /* =========================================================
+     MODAL DETAIL
+  ========================================================= */
+  var modalOverlay = document.getElementById("modalOverlay");
+  var modalTitle = document.getElementById("modalTitle");
+  var modalSub = document.getElementById("modalSub");
+  var detailTableBody = document.getElementById("detailTableBody");
+
+  function openDetailModal(item, harga){
+    modalTitle.textContent = "Tenor " + item.tenor + " Bulan";
+    modalSub.textContent = "Harga barang " + formatRupiah(harga) + " \u00b7 Bunga 0%";
+    detailTableBody.innerHTML = "";
+    item.detailBulan.forEach(function(d){
+      var tr = document.createElement("tr");
+      tr.innerHTML =
+        '<td>Bulan ' + d.bulan + '</td>' +
+        '<td class="num">' + formatRupiah(d.angsuran) + '</td>' +
+        '<td class="num">' + formatRupiah(d.sisaPokok) + '</td>';
+      detailTableBody.appendChild(tr);
+    });
+    modalOverlay.classList.add("show");
+  }
+
+  document.getElementById("modalCloseBtn").addEventListener("click", function(){
+    modalOverlay.classList.remove("show");
+  });
+  modalOverlay.addEventListener("click", function(e){
+    if(e.target === modalOverlay) modalOverlay.classList.remove("show");
+  });
+
+  /* =========================================================
+     INPUT HARGA + TOMBOL HITUNG
+  ========================================================= */
+  var hargaInput = document.getElementById("hargaInput");
+  hargaInput.addEventListener("input", function(){
+    var digits = hargaInput.value.replace(/[^\d]/g, "");
+    hargaInput.value = formatInputDisplay(digits);
+  });
+
+  document.getElementById("btnHitung").addEventListener("click", function(){
+    var harga = parseHargaInput(hargaInput.value);
+    if(harga <= 0){
+      hargaInput.focus();
+      hargaInput.style.borderColor = "#e6483f";
+      setTimeout(function(){ hargaInput.parentElement.style.borderColor = ""; }, 600);
+      return;
+    }
+    currentHarga = harga;
+    currentSimulasi = hitungSimulasi(harga);
+    renderTenorList(currentSimulasi);
+    hasilSection.style.display = "block";
+    simpanRiwayat(harga);
+    showToast("Tersimpan ke riwayat");
+  });
+
+  /* =========================================================
+     RIWAYAT (LocalStorage)
+  ========================================================= */
+  function loadRiwayat(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    }catch(e){ return []; }
+  }
+
+  function saveRiwayatList(list){
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }catch(e){}
+  }
+
+  function simpanRiwayat(harga){
+    var list = loadRiwayat();
+    list.unshift({
+      id: Date.now() + "_" + Math.random().toString(36).slice(2,7),
+      harga: harga,
+      timestamp: Date.now()
+    });
+    saveRiwayatList(list);
+    if(document.getElementById("tabRiwayat").style.display !== "none"){
+      renderRiwayatTab();
+    }
+  }
+
+  function renderRiwayatTab(){
+    var container = document.getElementById("riwayatContent");
+    var list = loadRiwayat();
+
+    if(list.length === 0){
+      container.innerHTML =
+        '<div class="empty-state">' +
+          '<div class="icon-wrap"><svg width="56" height="56" viewBox="0 0 24 24" fill="none"><path d="M12 8V12L15 14" stroke="#5b7a6a" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="#5b7a6a" stroke-width="1.6"/></svg></div>' +
+          '<div class="title">Belum ada riwayat</div>' +
+          '<div class="sub">Hitung simulasi cicilan untuk menyimpannya di sini</div>' +
+        '</div>';
+      return;
+    }
+
+    var html = '<button class="clear-all-btn" id="btnClearAll"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 7H20M9 7V4H15V7M6 7L7 20H17L18 7" stroke="#e6483f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Hapus Semua Riwayat</button>';
+    list.forEach(function(item){
+      html +=
+        '<div class="riwayat-item" data-id="' + item.id + '">' +
+          '<div class="riwayat-main">' +
+            '<div class="riwayat-harga">' + formatRupiah(item.harga) + '</div>' +
+            '<div class="riwayat-meta">' + formatTanggal(item.timestamp) + '</div>' +
+          '</div>' +
+          '<div class="riwayat-del" data-del-id="' + item.id + '">' +
+            '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 7H20M9 7V4H15V7M6 7L7 20H17L18 7" stroke="#e6483f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+          '</div>' +
+        '</div>';
+    });
+    container.innerHTML = html;
+
+    container.querySelectorAll(".riwayat-item").forEach(function(el){
+      el.addEventListener("click", function(e){
+        if(e.target.closest(".riwayat-del")) return;
+        var id = el.getAttribute("data-id");
+        var found = list.find(function(it){ return it.id === id; });
+        if(found){
+          openRiwayatDetail(found);
+        }
+      });
+    });
+
+    container.querySelectorAll(".riwayat-del").forEach(function(el){
+      el.addEventListener("click", function(e){
+        e.stopPropagation();
+        var id = el.getAttribute("data-del-id");
+        showConfirm("Hapus riwayat ini?", "Simulasi ini akan dihapus permanen dari riwayat.", function(){
+          var newList = loadRiwayat().filter(function(it){ return it.id !== id; });
+          saveRiwayatList(newList);
+          renderRiwayatTab();
+        });
+      });
+    });
+
+    var clearBtn = document.getElementById("btnClearAll");
+    if(clearBtn){
+      clearBtn.addEventListener("click", function(){
+        showConfirm("Hapus semua riwayat?", "Seluruh riwayat simulasi akan dihapus permanen dan tidak dapat dikembalikan.", function(){
+          saveRiwayatList([]);
+          renderRiwayatTab();
+        });
+      });
+    }
+  }
+
+  function openRiwayatDetail(item){
+    // Tampilkan kembali sebagai tabel ringkasan di tab Kalkulator
+    currentHarga = item.harga;
+    currentSimulasi = hitungSimulasi(item.harga);
+    hargaInput.value = formatInputDisplay(String(item.harga));
+    renderTenorList(currentSimulasi);
+    hasilSection.style.display = "block";
+    switchTab("kalkulator");
+  }
+
+  /* =========================================================
+     CONFIRM DIALOG
+  ========================================================= */
+  var confirmOverlay = document.getElementById("confirmOverlay");
+  var confirmTitle = document.getElementById("confirmTitle");
+  var confirmSub = document.getElementById("confirmSub");
+  var confirmOkBtn = document.getElementById("confirmOkBtn");
+  var confirmCancelBtn = document.getElementById("confirmCancelBtn");
+  var confirmCallback = null;
+
+  function showConfirm(title, sub, onConfirm, okLabel){
+    confirmTitle.textContent = title;
+    confirmSub.textContent = sub;
+    confirmOkBtn.textContent = okLabel || "Hapus";
+    confirmCallback = onConfirm;
+    confirmOverlay.classList.add("show");
+  }
+
+  confirmOkBtn.addEventListener("click", function(){
+    confirmOverlay.classList.remove("show");
+    if(confirmCallback) confirmCallback();
+    confirmCallback = null;
+  });
+  confirmCancelBtn.addEventListener("click", function(){
+    confirmOverlay.classList.remove("show");
+    confirmCallback = null;
+  });
+
+  /* =========================================================
+     TOAST
+  ========================================================= */
+  var toastEl = document.getElementById("toast");
+  var toastTimer = null;
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){
+      toastEl.classList.remove("show");
+    }, 1800);
+  }
+
+  /* =========================================================
+     BOTTOM NAV / TAB SWITCH
+  ========================================================= */
+  function switchTab(tab){
+    var tabKalkulator = document.getElementById("tabKalkulator");
+    var tabRiwayat = document.getElementById("tabRiwayat");
+    var tabPengaturan = document.getElementById("tabPengaturan");
+    var navKalkulator = document.getElementById("navKalkulator");
+    var navRiwayat = document.getElementById("navRiwayat");
+    var navPengaturan = document.getElementById("navPengaturan");
+
+    tabKalkulator.style.display = "none";
+    tabRiwayat.style.display = "none";
+    tabPengaturan.style.display = "none";
+    navKalkulator.classList.remove("active");
+    navRiwayat.classList.remove("active");
+    navPengaturan.classList.remove("active");
+
+    if(tab === "kalkulator"){
+      tabKalkulator.style.display = "block";
+      navKalkulator.classList.add("active");
+    } else if(tab === "riwayat"){
+      tabRiwayat.style.display = "block";
+      navRiwayat.classList.add("active");
+      renderRiwayatTab();
+    } else {
+      tabPengaturan.style.display = "block";
+      navPengaturan.classList.add("active");
+    }
+  }
+
+  document.getElementById("navKalkulator").addEventListener("click", function(){
+    switchTab("kalkulator");
+  });
+  document.getElementById("navRiwayat").addEventListener("click", function(){
+    switchTab("riwayat");
+  });
+  document.getElementById("navPengaturan").addEventListener("click", function(){
+    switchTab("pengaturan");
+  });
+
+  /* =========================================================
+     TEMA (DARK / LIGHT MODE)
+  ========================================================= */
+  var toggleDarkModeEl = document.getElementById("toggleDarkMode");
+
+  function loadTheme(){
+    var saved = "light";
+    try{
+      saved = localStorage.getItem(THEME_KEY) || "light";
+    }catch(e){}
+    applyTheme(saved);
+  }
+
+  function applyTheme(theme){
+    if(theme === "dark"){
+      document.body.setAttribute("data-theme", "dark");
+      toggleDarkModeEl.classList.add("on");
+    } else {
+      document.body.removeAttribute("data-theme");
+      toggleDarkModeEl.classList.remove("on");
+    }
+  }
+
+  function saveTheme(theme){
+    try{ localStorage.setItem(THEME_KEY, theme); }catch(e){}
+  }
+
+  toggleDarkModeEl.addEventListener("click", function(){
+    var isDark = document.body.getAttribute("data-theme") === "dark";
+    var newTheme = isDark ? "light" : "dark";
+    applyTheme(newTheme);
+    saveTheme(newTheme);
+  });
+
+  loadTheme();
+
+  /* =========================================================
+     EXPORT JSON
+  ========================================================= */
+  document.getElementById("btnExportJson").addEventListener("click", function(){
+    var list = loadRiwayat();
+    if(list.length === 0){
+      showToast("Tidak ada riwayat untuk diekspor");
+      return;
+    }
+    var dataStr = JSON.stringify(list, null, 2);
+    var blob = new Blob([dataStr], {type:"application/json"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    var now = new Date();
+    var fileName = "riwayat-cicilan-" + now.getFullYear() +
+      ("0"+(now.getMonth()+1)).slice(-2) + ("0"+now.getDate()).slice(-2) + ".json";
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    showToast("Riwayat berhasil diekspor");
+  });
+
+  /* =========================================================
+     IMPORT JSON
+  ========================================================= */
+  var importFileInput = document.getElementById("importFileInput");
+
+  document.getElementById("btnImportJson").addEventListener("click", function(){
+    importFileInput.value = "";
+    importFileInput.click();
+  });
+
+  importFileInput.addEventListener("change", function(e){
+    var file = e.target.files && e.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(ev){
+      var imported;
+      try{
+        imported = JSON.parse(ev.target.result);
+      }catch(err){
+        showToast("File JSON tidak valid");
+        return;
+      }
+      if(!Array.isArray(imported)){
+        showToast("Format data tidak dikenali");
+        return;
+      }
+
+      var existing = loadRiwayat();
+      var existingKeys = {};
+      existing.forEach(function(it){
+        existingKeys[it.harga + "_" + it.timestamp] = true;
+      });
+
+      var addedCount = 0;
+      imported.forEach(function(it){
+        if(!it || typeof it.harga === "undefined" || typeof it.timestamp === "undefined") return;
+        var key = it.harga + "_" + it.timestamp;
+        if(existingKeys[key]) return; // skip duplikat exact
+        existingKeys[key] = true;
+        existing.push({
+          id: it.id || (Date.now() + "_" + Math.random().toString(36).slice(2,7)),
+          harga: it.harga,
+          timestamp: it.timestamp
+        });
+        addedCount++;
+      });
+
+      existing.sort(function(a,b){ return b.timestamp - a.timestamp; });
+      saveRiwayatList(existing);
+
+      if(document.getElementById("tabRiwayat").style.display !== "none"){
+        renderRiwayatTab();
+      }
+      showToast(addedCount > 0 ? (addedCount + " riwayat ditambahkan") : "Tidak ada data baru (duplikat)");
+    };
+    reader.readAsText(file);
+  });
+
+  /* =========================================================
+     HAPUS SEMUA DATA
+  ========================================================= */
+  document.getElementById("btnHapusSemuaData").addEventListener("click", function(){
+    showConfirm(
+      "Hapus semua data?",
+      "Seluruh riwayat dan preferensi tema akan dihapus permanen, dan Anda akan keluar dari sistem.",
+      function(){
+        saveRiwayatList([]);
+        applyTheme("light");
+        saveTheme("light");
+        hasilSection.style.display = "none";
+        hargaInput.value = "";
+        currentHarga = 0;
+        currentSimulasi = null;
+        switchTab("kalkulator");
+        goToPinScreen();
+        showToast("Semua data telah dihapus");
+      }
+    );
+  });
+
+  /* =========================================================
+     KELUAR DARI SISTEM
+  ========================================================= */
+  document.getElementById("btnKeluarSistem").addEventListener("click", function(){
+    showConfirm(
+      "Keluar dari sistem?",
+      "Anda akan kembali ke layar PIN dan perlu memasukkan PIN untuk masuk kembali.",
+      function(){
+        goToPinScreen();
+      },
+      "Keluar"
+    );
+  });
+
+  /* =========================================================
+     UBAH PIN (Pengaturan)
+  ========================================================= */
+  var changePinOverlay = document.getElementById("changePinOverlay");
+  var changePinTitle = document.getElementById("changePinTitle");
+  var changePinSub = document.getElementById("changePinSub");
+  var changePinDotsEl = document.getElementById("changePinDots");
+  var changePinError = document.getElementById("changePinError");
+  var changePinKeypadEl = document.getElementById("changePinKeypad");
+
+  var CP_STEP_VERIFY = "verify";
+  var CP_STEP_NEW = "new";
+  var CP_STEP_CONFIRM = "confirm";
+
+  var cpStep = CP_STEP_VERIFY;
+  var cpEntered = "";
+  var cpNewPin = "";
+
+  buildKeypad(changePinKeypadEl, handleChangePinKey);
+
+  function renderChangePinDots(){
+    var dots = changePinDotsEl.querySelectorAll(".pin-dot-mini");
+    dots.forEach(function(dot, i){
+      dot.className = "pin-dot-mini" + (i < cpEntered.length ? " filled" : "");
+    });
+  }
+
+  function resetChangePinFlow(){
+    cpStep = CP_STEP_VERIFY;
+    cpEntered = "";
+    cpNewPin = "";
+    changePinError.textContent = "";
+    changePinTitle.textContent = "Masukkan PIN Lama";
+    changePinSub.textContent = "Verifikasi identitas Anda untuk melanjutkan";
+    renderChangePinDots();
+  }
+
+  function openChangePinModal(){
+    resetChangePinFlow();
+    changePinOverlay.classList.add("show");
+  }
+
+  function closeChangePinModal(){
+    changePinOverlay.classList.remove("show");
+    resetChangePinFlow();
+  }
+
+  document.getElementById("btnUbahPin").addEventListener("click", openChangePinModal);
+  document.getElementById("changePinCloseBtn").addEventListener("click", closeChangePinModal);
+  changePinOverlay.addEventListener("click", function(e){
+    if(e.target === changePinOverlay) closeChangePinModal();
+  });
+
+  function playChangePinErrorAnim(){
+    var dots = changePinDotsEl.querySelectorAll(".pin-dot-mini");
+    dots.forEach(function(d){ d.classList.add("error"); });
+    changePinDotsEl.classList.add("shake-anim");
+    setTimeout(function(){
+      dots.forEach(function(d){ d.classList.remove("error","filled"); });
+      changePinDotsEl.classList.remove("shake-anim");
+      cpEntered = "";
+      renderChangePinDots();
+    }, 500);
+  }
+
+  function handleChangePinKey(k){
+    if(k === "del"){
+      cpEntered = cpEntered.slice(0, -1);
+      changePinError.textContent = "";
+      renderChangePinDots();
+      return;
+    }
+    if(cpEntered.length >= 6) return;
+    cpEntered += k;
+    renderChangePinDots();
+    if(cpEntered.length === 6){
+      setTimeout(processChangePinStep, 120);
+    }
+  }
+
+  function processChangePinStep(){
+    if(cpStep === CP_STEP_VERIFY){
+      if(cpEntered !== getActivePin()){
+        changePinError.textContent = "PIN lama salah";
+        playChangePinErrorAnim();
+        return;
+      }
+      cpStep = CP_STEP_NEW;
+      cpEntered = "";
+      changePinError.textContent = "";
+      changePinTitle.textContent = "Masukkan PIN Baru";
+      changePinSub.textContent = "Buat PIN baru 6 digit";
+      renderChangePinDots();
+    } else if(cpStep === CP_STEP_NEW){
+      cpNewPin = cpEntered;
+      cpStep = CP_STEP_CONFIRM;
+      cpEntered = "";
+      changePinError.textContent = "";
+      changePinTitle.textContent = "Konfirmasi PIN Baru";
+      changePinSub.textContent = "Masukkan ulang PIN baru Anda";
+      renderChangePinDots();
+    } else if(cpStep === CP_STEP_CONFIRM){
+      if(cpEntered !== cpNewPin){
+        changePinError.textContent = "Konfirmasi tidak cocok, ulangi";
+        playChangePinErrorAnim();
+        cpStep = CP_STEP_NEW;
+        cpNewPin = "";
+        setTimeout(function(){
+          changePinTitle.textContent = "Masukkan PIN Baru";
+          changePinSub.textContent = "Buat PIN baru 6 digit";
+        }, 500);
+        return;
+      }
+      setActivePin(cpNewPin);
+      changePinOverlay.classList.remove("show");
+      resetChangePinFlow();
+      showToast("PIN berhasil diubah");
+    }
+  }
+
+})();
+</script>
+</body>
+</html>
